@@ -1,4 +1,3 @@
-
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -8,30 +7,42 @@ import apiRoutes from "./routes/index.js";
 
 const app = express();
 
-// Security middleware
 app.use(helmet());
 
-// CORS
-app.use(cors({
-  origin: process.env.CLIENT_URL,
-  credentials: true
-}));
+const allowedOrigins = [
+  process.env.CLIENT_URL,
+  process.env.ADMIN_FRONTEND_URL,
+].filter(Boolean);
 
-// Body parsing
+//console.log("Allowed CORS Origins:", allowedOrigins);
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+
+      console.error("Blocked CORS Origin:", origin);
+
+      return callback(new Error(`CORS blocked for origin: ${origin}`));
+    },
+    credentials: true,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+  })
+);
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-
-// Cookie parser
 app.use(cookieParser());
 
-// All API routes
 app.use("/api/v1", apiRoutes);
 
-// Health check
 app.get("/", (req, res) => {
   res.status(200).json({
     success: true,
-    message: "VFLY.IN Backend API is running"
+    message: "VFLY.IN Backend API is running",
   });
 });
 
